@@ -1,0 +1,296 @@
+/* ============================================================
+   الكتابة فوق صور الاستمارات الأصلية.
+   كل حقل له مستطيل (x0,y0,x1,y1) بالبكسل في صورة الاستمارة الأصلية،
+   والقيم تكتب داخل هذا المستطيل. إحداثيات كل استمارة قيست من صورتها.
+   لتصحيح مكان حقل عدّل قيمه في FORM_CFG.
+   ============================================================ */
+
+const FORM_CFG = {
+  /* ---------- طلب رخصة استغلال تجهيزات حساسة ---------- */
+  use: {
+    title: 'طلب رخصة استغلال', src: 'forms/use.jpg', W: 1623, H: 2296,
+    first: () => [
+      { x0: 300, y0: 600, x1: 1310, y1: 662, fs: 20, t: idLine() },
+      { x0: 330, y0: 670, x1: 1380, y1: 712, fs: 22, t: DB.client.address },
+      { x0: 330, y0: 728, x1: 1150, y1: 768, fs: 22, t: [DB.client.profession, DB.client.activity].filter(Boolean).join(' - ') }
+    ],
+    table: { top: 1014, bottom: 1860, rowH: 60, font: 20, cols: [
+      { x0: 1311, x1: 1568, f: e => e.des },
+      { x0: 1029, x1: 1311, f: e => e.model },
+      { x0: 904, x1: 1029, f: e => eqQty(e) },
+      { x0: 642, x1: 904, f: e => serialsText(e) },
+      { x0: 542, x1: 642, f: e => e.origin },
+      { x0: 219, x1: 542, f: e => e.usage },
+      { x0: 58, x1: 219, f: e => e.place }
+    ]},
+    last: () => signItems({ x0: 420, y0: 1895, x1: 630, y1: 1937 }, { x0: 70, y0: 1895, x1: 355, y1: 1937 })
+  },
+
+  /* ---------- طلب رخصة اقتناء تجهيزات حساسة من السوق الوطنية ---------- */
+  buy: {
+    title: 'طلب رخصة اقتناء', src: 'forms/buy.jpg', W: 1623, H: 2296,
+    first: () => [
+      { x0: 190, y0: 496, x1: 1330, y1: 540, fs: 18, t: `${clientName()} - بطاقة التعريف رقم ${DB.client.nid || '…'} الصادرة في ${fdate(DB.client.nid_date)} بـ ${DB.client.nid_commune || '…'} ولاية ${DB.client.nid_wilaya || '…'}، ابن ${DB.client.father || '…'} و${DB.client.mother || '…'}` },
+      { x0: 190, y0: 553, x1: 1390, y1: 592, fs: 20, t: birthPlace() },
+      { x0: 190, y0: 606, x1: 1390, y1: 645, fs: 20, t: DB.client.nationality },
+      { x0: 190, y0: 666, x1: 1420, y1: 706, fs: 20, t: DB.client.address },
+      { x0: 190, y0: 726, x1: 1420, y1: 766, fs: 20, t: DB.client.profession },
+      { x0: 190, y0: 786, x1: 1310, y1: 826, fs: 20, t: DB.client.activity },
+      { x0: 190, y0: 844, x1: 1300, y1: 884, fs: 20, t: DB.client.approval_ref }
+    ],
+    table: { top: 1107, bottom: 1722, rowH: 40, font: 19, cols: [
+      { x0: 1297, x1: 1547, f: e => e.des },
+      { x0: 999, x1: 1297, f: e => e.model },
+      { x0: 759, x1: 999, f: e => e.section },
+      { x0: 513, x1: 759, f: e => e.subsection },
+      { x0: 228, x1: 513, f: e => eqQty(e) }
+    ]},
+    last: () => signItems({ x0: 290, y0: 1905, x1: 570, y1: 1945 }, { x0: 60, y0: 1905, x1: 330, y1: 1945 })
+  },
+
+  /* ---------- استمارة معلومات خاصة بطالب رخصة اقتناء ---------- */
+  info: {
+    title: 'استمارة المعلومات', src: 'forms/info.jpg', W: 1623, H: 2296,
+    first: () => {
+      const c = DB.client, o = DB.org;
+      return [
+        { x0: 65, y0: 507, x1: 1185, y1: 557, fs: 22, t: clientName() },
+        { x0: 65, y0: 563, x1: 1185, y1: 614, fs: 19, t: `${clientName()} - بطاقة التعريف رقم ${c.nid || '…'}` },
+        { x0: 810, y0: 622, x1: 1310, y1: 672, fs: 20, t: fdate(c.birth_date) },
+        { x0: 65, y0: 622, x1: 740, y1: 672, fs: 20, t: `${c.birth_commune || ''} ولاية ${c.birth_wilaya || ''}` },
+        { x0: 520, y0: 680, x1: 1385, y1: 728, fs: 20, t: c.father },
+        { x0: 65, y0: 680, x1: 465, y1: 728, fs: 20, t: c.mother },
+        { x0: 65, y0: 736, x1: 1385, y1: 785, fs: 20, t: c.nationality },
+        { x0: 65, y0: 793, x1: 1345, y1: 842, fs: 20, t: c.address },
+        { x0: 320, y0: 985, x1: 1215, y1: 1030, fs: 22, t: c.nid },
+        { x0: 820, y0: 1035, x1: 1385, y1: 1075, fs: 20, t: `${c.nid_commune || ''} ولاية ${c.nid_wilaya || ''}` },
+        { x0: 60, y0: 1035, x1: 700, y1: 1075, fs: 20, t: fdate(c.nid_date) },
+        { x0: 760, y0: 1113, x1: 1345, y1: 1150, fs: 20, t: c.passport_no },
+        { x0: 60, y0: 1113, x1: 570, y1: 1150, fs: 20, t: c.passport_issuer },
+        { x0: 820, y0: 1163, x1: 1370, y1: 1200, fs: 20, t: fdate(c.passport_date) },
+        { x0: 60, y0: 1163, x1: 470, y1: 1200, fs: 20, t: fdate(c.passport_expiry) },
+        { x0: 60, y0: 1262, x1: 1270, y1: 1300, fs: 22, t: o.company },
+        { x0: 60, y0: 1318, x1: 1430, y1: 1358, fs: 22, t: o.company_address },
+        { x0: 1120, y0: 1420, x1: 1455, y1: 1460, fs: 19, t: c.phone },
+        { x0: 680, y0: 1420, x1: 1000, y1: 1460, fs: 19, t: c.fax },
+        { x0: 60, y0: 1420, x1: 430, y1: 1460, fs: 18, t: c.email },
+        { x0: 60, y0: 1478, x1: 1290, y1: 1600, fs: 22, t: c.shareholders }
+      ];
+    },
+    last: () => signItems({ x0: 290, y0: 1800, x1: 570, y1: 1842 }, { x0: 60, y0: 1800, x1: 220, y1: 1842 })
+  },
+
+  /* ---------- التعهد: الملحق الثامن ---------- */
+  pledge: {
+    title: 'التعهد', src: 'forms/pledge.jpg', W: 1623, H: 2296,
+    first: () => [
+      { x0: 170, y0: 712, x1: 1105, y1: 752, fs: 26, t: clientName() },
+      { x0: 130, y0: 822, x1: 950, y1: 862, fs: 22, t: DB.client.site_address }
+    ],
+    last: () => signItems({ x0: 420, y0: 1255, x1: 690, y1: 1295 }, { x0: 60, y0: 1255, x1: 355, y1: 1295 })
+  },
+
+  /* ---------- البطاقة التقنية للتجهيزات الحساسة ---------- */
+  card: {
+    title: 'البطاقة التقنية', src: 'forms/card_blank.jpg', W: 2184, H: 1688,
+    first: () => [
+      { x0: 120, y0: 398, x1: 1940, y1: 460, fs: 30, t: [DB.org.company, DB.org.company_address].filter(Boolean).join(' - ') }
+    ],
+    // حدود صفوف الجدول الفعلية كما في الصورة (17 صفا)
+    table: { rowsY: [628,673,718,764,809,854,899,944,989,1034,1080,1125,1170,1215,1260,1306,1351,1396], font: 22, cols: [
+      { x0: 1975, x1: 2110, f: (e, i) => String(i + 1).padStart(2, '0') },
+      { x0: 1641, x1: 1975, f: e => e.des },
+      { x0: 1250, x1: 1641, f: e => e.model },
+      { x0: 1113, x1: 1250, f: e => String(eqQty(e)).padStart(2, '0') },
+      { x0: 410, x1: 1113, f: e => serialsText(e) },
+      { x0: 98, x1: 410, f: e => e.origin }
+    ]},
+    last: () => [
+      { x0: 470, y0: 1405, x1: 1000, y1: 1450, fs: 24, t: DB.org.manager || '' },
+      { x0: 1500, y0: 1405, x1: 1950, y1: 1450, fs: 22, t: `التاريخ: ${fdate(DB.client.sign_date)}` }
+    ]
+  }
+};
+
+/* ---------- أدوات مساعدة ---------- */
+function clientName(){ const c = DB.client; return [c.first_name, c.last_name].filter(Boolean).join(' ') || ''; }
+function birthPlace(){ const c = DB.client; return `${fdate(c.birth_date)} بـ ${c.birth_commune || ''} ولاية ${c.birth_wilaya || ''}`; }
+function idLine(){
+  const c = DB.client;
+  return `${clientName()} مولود(ة) في ${birthPlace()}، الجنسية ${c.nationality || ''}، بطاقة التعريف رقم ${c.nid || ''} الصادرة في ${fdate(c.nid_date)} بـ ${c.nid_commune || ''} ولاية ${c.nid_wilaya || ''}، ابن(ة) ${c.father || ''} و${c.mother || ''}`;
+}
+function serialsText(e){ return (e.serials || '').split('\n').map(s => s.trim()).filter(Boolean).join('، '); }
+function signItems(place, date){
+  const c = DB.client;
+  const out = [];
+  if(place) out.push({ ...place, fs: 22, t: c.sign_place || '' });
+  if(date) out.push({ ...date, fs: 22, t: fdate(c.sign_date) });
+  return out;
+}
+
+/* ---------- بناء الصفحات ---------- */
+function ovPage(cfg, items, pageNo, pages){
+  const cells = items.map(it => {
+    const css = `left:${(it.x0 / cfg.W * 100).toFixed(3)}%;top:${(it.y0 / cfg.H * 100).toFixed(3)}%;` +
+      `width:${((it.x1 - it.x0) / cfg.W * 100).toFixed(3)}%;height:${((it.y1 - it.y0) / cfg.H * 100).toFixed(3)}%;` +
+      `font-size:${(it.fs / cfg.W * 100).toFixed(3)}cqw;` + (it.cell ? '' : '');
+    return `<div class="tx${it.cell ? ' cell' : ''}" style="${css}">${esc(it.t)}</div>`;
+  }).join('');
+  return `<div class="ov" style="aspect-ratio:${cfg.W}/${cfg.H};background-image:url('${cfg.src}')">${cells}</div>`;
+}
+
+/* ترتيب صفوف البطاقة التقنية حسب الموديل (ثم حسب ترتيب الإدخال داخل الموديل) */
+function sortedEquip(){
+  return [...DB.equip].sort((a, b) => (a.model || '').trim().localeCompare((b.model || '').trim(), 'en', { numeric: true, sensitivity: 'base' }));
+}
+function buildPages(key){
+  const cfg = FORM_CFG[key];
+  const rows = (key === 'card' || key === 'use') ? sortedEquip() : DB.equip;
+  const T = cfg.table;
+  if(!T) return ovPage(cfg, [...cfg.first(), ...cfg.last()], 1, 1);
+  // موضع كل صف: إما قائمة صفوف محددة، أو صفوف متساوية الارتفاع
+  const slots = T.rowsY
+    ? T.rowsY.slice(0, -1).map((y, i) => [y, T.rowsY[i + 1]])
+    : Array.from({ length: Math.floor((T.bottom - T.top) / T.rowH) }, (_, i) => [T.top + i * T.rowH, T.top + (i + 1) * T.rowH]);
+  const perPage = slots.length;
+  const chunks = [];
+  for(let i = 0; i < Math.max(rows.length, 1); i += perPage) chunks.push(rows.slice(i, i + perPage));
+  return chunks.map((chunk, pi) => {
+    let items = pi === 0 ? cfg.first() : [];
+    chunk.forEach((e, i) => {
+      const [y0, y1] = slots[i];
+      T.cols.forEach(col => items.push({ x0: col.x0, x1: col.x1, y0, y1, fs: T.font, cell: true, t: String(col.f(e, pi * perPage + i) ?? '') }));
+    });
+    if(pi === chunks.length - 1) items = items.concat(cfg.last());
+    return ovPage(cfg, items.map(it => ({ ...it, fs: it.fs })), pi + 1, chunks.length);
+  }).join('');
+}
+
+const FORMS = Object.fromEntries(Object.keys(FORM_CFG).map(k => [k, () => buildPages(k)]));
+const ALL_FORMS = ['buy', 'pledge', 'info', 'card', 'plans', 'location', 'proforma'];
+let lastPreview = null;
+
+function showPreview(keys){
+  const pr = document.getElementById('print');
+  pr.innerHTML = keys.map(k => FORMS[k]()).join('');
+  pr.style.display = 'block';
+  pr.style.maxWidth = '210mm';
+  pr.style.margin = '20px auto';
+  pr.style.boxShadow = '0 0 8px rgba(0,0,0,.2)';
+  pr.style.padding = '0';
+  pr.style.background = '#fff';
+  lastPreview = keys;
+  pr.scrollIntoView({ behavior: 'smooth' });
+}
+function printPreview(){
+  if(!lastPreview){ flash('اختر استمارة أولا'); return; }
+  showPreview(lastPreview);
+  window.print();
+}
+
+/* ============================================================
+   الفاتورة الشكلية (Proforma) - تُبنى من صفحة "الفاتورة" في التطبيق
+   ============================================================ */
+
+const UNITS_FR = ['', 'UN', 'DEUX', 'TROIS', 'QUATRE', 'CINQ', 'SIX', 'SEPT', 'HUIT', 'NEUF', 'DIX', 'ONZE', 'DOUZE', 'TREIZE', 'QUATORZE', 'QUINZE', 'SEIZE', 'DIX-SEPT', 'DIX-HUIT', 'DIX-NEUF'];
+const TENS_FR = ['', '', 'VINGT', 'TRENTE', 'QUARANTE', 'CINQUANTE', 'SOIXANTE'];
+
+function under100FR(n){
+  if(n < 20) return UNITS_FR[n];
+  if(n < 70){
+    const t = TENS_FR[Math.floor(n / 10)], u = n % 10;
+    if(!u) return t;
+    return u === 1 ? t + ' ET UN' : t + '-' + UNITS_FR[u];
+  }
+  if(n < 80){
+    const r = n - 60;
+    return r === 11 ? 'SOIXANTE ET ONZE' : 'SOIXANTE-' + UNITS_FR[r];
+  }
+  const r = n - 80;
+  return r === 0 ? 'QUATRE-VINGTS' : 'QUATRE-VINGT-' + UNITS_FR[r];
+}
+function under1000FR(n){
+  const h = Math.floor(n / 100), r = n % 100;
+  let s = '';
+  if(h === 1) s = 'CENT';
+  else if(h > 1) s = UNITS_FR[h] + ' CENT';
+  if(r) s = s ? s + ' ' + under100FR(r) : under100FR(r);
+  return s;
+}
+function intToWordsFR(n){
+  if(n === 0) return 'ZÉRO';
+  const parts = [];
+  const mill = Math.floor(n / 1000000), thou = Math.floor((n % 1000000) / 1000), rest = n % 1000;
+  if(mill) parts.push(mill === 1 ? 'UN MILLION' : under1000FR(mill) + ' MILLIONS');
+  if(thou) parts.push(thou === 1 ? 'MILLE' : under1000FR(thou) + ' MILLE');
+  if(rest) parts.push(under1000FR(rest));
+  return parts.join(' ');
+}
+/* المبلغ بالحروف: "CENT TREIZE MILLE NEUF CENT DINARS" */
+function amountWordsFR(x){
+  const cents = Math.round((Math.abs(x) - Math.floor(Math.abs(x))) * 100);
+  const dinars = Math.floor(Math.abs(x));
+  let s = intToWordsFR(dinars) + (dinars === 1 ? ' DINAR' : ' DINARS');
+  if(cents) s += ' ET ' + intToWordsFR(cents) + (cents === 1 ? ' CENTIME' : ' CENTIMES');
+  return s;
+}
+function money(x){
+  const [i, d] = Math.abs(Number(x) || 0).toFixed(2).split('.');
+  return i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ',' + d;
+}
+function proformaTotals(){
+  const p = DB.proforma || {};
+  const total = (p.items || []).reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.pu) || 0), 0);
+  const tva = total * (Number(p.tva) || 0) / 100;
+  return { total, tva, ttc: total + tva };
+}
+
+function buildProforma(){
+  const p = DB.proforma || {}, o = DB.org;
+  const { total, tva, ttc } = proformaTotals();
+  const items = (p.items || []).filter(it => it.des || it.qty || it.pu);
+  const rows = items.map((it, i) => {
+    const amt = (Number(it.qty) || 0) * (Number(it.pu) || 0);
+    const des = esc(it.des || '').replace(/\n/g, '<br>');
+    return `<tr><td class="c">${String(i + 1).padStart(2, '0')}</td><td class="l">${des}</td>` +
+      `<td class="c">${String(Number(it.qty) || 0).padStart(2, '0')}</td><td class="r">${money(it.pu)}</td><td class="r">${money(amt)}</td></tr>`;
+  }).join('');
+  const emptyRows = Array(Math.max(0, 8 - items.length)).fill('<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>').join('');
+  return `<div class="pf">
+    <div class="pf-top">
+      <img class="pf-logo" src="assets/pixteam-logo.png" alt="">
+      <div class="pf-banner">
+        <div><b>V</b>ente, Installation et &nbsp;Maintenance de &nbsp;Matériel de</div>
+        <div>Vidéo Surveillance &nbsp;<span style="font-weight:normal">Informatique Et Réseaux</span></div>
+      </div>
+    </div>
+    <div class="pf-mid">
+      <div class="pf-sup">
+        <div class="pf-name">${v(o.supplier_name)}</div>
+        <div>Adresse : ${v(o.supplier_address)}</div>
+        <div>N° BDL: ${v(o.bdl)}</div>
+        <div>N° BNA: ${v(o.bna)}</div>
+        <div>N° R.C: ${v(o.rc)}</div>
+        <div>N° NIF: ${v(o.nif)}</div>
+        <div>N° NIS: ${v(o.nis)}</div>
+      </div>
+      <div class="pf-date">Tindouf le: ${fdate(p.date)}</div>
+      <div class="pf-doit"><div>DOIT :</div><div class="pf-buyer">${v(p.buyer)}</div></div>
+    </div>
+    <div class="pf-title"><span>Facteur Proforma</span></div>
+    <div class="pf-objet"><b>Objet :</b> ${v(p.objet)} .</div>
+    <table class="pf-tbl">
+      <thead><tr><th style="width:7%">N°</th><th>Désignation</th><th style="width:12%">Quantité</th><th style="width:16%">P.U</th><th style="width:18%">Montant</th></tr></thead>
+      <tbody>${rows}${emptyRows}</tbody>
+    </table>
+    <table class="pf-tot">
+      <tr><td class="lb">TOTAL</td><td class="r">${money(total)}</td></tr>
+      <tr><td class="lb">TVA${Number(p.tva) || 0}%</td><td class="r">${money(tva)}</td></tr>
+      <tr><td class="lb">TTC</td><td class="r">${money(ttc)}</td></tr>
+    </table>
+    <div class="pf-words"><u><b>Arrêtée La Présente Facture en TTC a La Somme De :</b></u><br>${esc(amountWordsFR(ttc))}.</div>
+    <div class="pf-sign"><u><b>Le gérant</b></u></div>
+  </div>`;
+}
+
+FORMS.proforma = buildProforma;
